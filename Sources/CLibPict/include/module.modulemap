@@ -1,0 +1,4 @@
+module CLibPict {
+  umbrella header "CLibPict.h"
+  export *
+}

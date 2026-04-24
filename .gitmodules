@@ -1,0 +1,3 @@
+[submodule "vendor/libpict"]
+	path = vendor/libpict
+	url = https://github.com/petabyt/libpict

@@ -1,0 +1,63 @@
+name: Prebuild CLibPict
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, for example 0.1.0"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  prebuild:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.4.app
+
+      - name: Validate source package
+        run: swift test
+
+      - name: Build XCFramework
+        run: scripts/build_clibpict_xcframework.sh
+
+      - name: Generate binary manifest
+        env:
+          TAG_NAME: ${{ inputs.tag }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          CHECKSUM="$(cat .build/artifacts/CLibPict.xcframework.zip.checksum)"
+          URL="https://github.com/$REPOSITORY/releases/download/$TAG_NAME/CLibPict.xcframework.zip"
+          sed \
+            -e "s#__CLIBPICT_DOWNLOAD_URL__#$URL#g" \
+            -e "s#__CLIBPICT_CHECKSUM__#$CHECKSUM#g" \
+            Package.swift.template > Package.swift
+
+      - name: Create release tag
+        env:
+          TAG_NAME: ${{ inputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Package.swift
+          git commit -m "Release $TAG_NAME prebuilt manifest"
+          git tag "$TAG_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+          git push origin "$TAG_NAME"
+
+      - name: Upload release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          files: |
+            .build/artifacts/CLibPict.xcframework.zip
+            .build/artifacts/CLibPict.xcframework.zip.checksum
