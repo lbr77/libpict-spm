@@ -11,15 +11,10 @@ let package = Package(
         .library(name: "LibPictSwift", targets: ["LibPictSwift"]),
     ],
     targets: [
-        .target(
+        .binaryTarget(
             name: "CLibPict",
-            cSettings: [
-                .headerSearchPath("include"),
-                .headerSearchPath("../../vendor/libpict/src"),
-            ],
-            linkerSettings: [
-                .linkedLibrary("pthread"),
-            ]
+            url: "https://github.com/lbr77/libpict-spm/releases/download/latest/CLibPict.xcframework.zip",
+            checksum: "9585bb37f3cf43372f78b1ec0f906dea97f4a8d55a9b9018a999714cc1309e2f"
         ),
         .target(
             name: "LibPictSwift",
