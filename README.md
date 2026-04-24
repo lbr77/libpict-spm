@@ -31,7 +31,15 @@ The package currently compiles the PTP/IP backend and `libpict`'s `no_usb` backe
 
 This repository follows the same binary-target release shape as `wcdb-spm-prebuilt`: release tags contain a `Package.swift` generated from `Package.swift.template`, and the release uploads `CLibPict.xcframework.zip` plus its SwiftPM checksum.
 
-Run the GitHub Actions workflow `Prebuild CLibPict` with a release tag such as `0.1.0`. The workflow validates the source package, builds macOS, iOS, and iOS Simulator slices, generates the binary manifest, tags that manifest commit, and uploads the XCFramework zip as a release asset.
+Run the GitHub Actions workflow `Prebuild CLibPict`. Leaving the tag input empty publishes to `latest`; entering a value such as `0.1.0` publishes that tag. The workflow validates the source package, builds macOS, iOS, and iOS Simulator slices, generates the binary manifest, tags that manifest commit, and uploads the XCFramework zip as a release asset.
+
+SPM can consume the moving prebuilt package through the `latest` branch/tag reference during development:
+
+```swift
+.package(url: "https://github.com/<owner>/<repo>", branch: "latest")
+```
+
+For stable dependency resolution, publish a versioned tag and depend on that version.
 
 For local artifact validation:
 

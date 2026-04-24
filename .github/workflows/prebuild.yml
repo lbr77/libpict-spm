@@ -4,8 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag, for example 0.1.0"
-        required: true
+        description: "Release tag. Defaults to latest."
+        required: false
+        default: "latest"
         type: string
 
 permissions:
@@ -32,32 +33,39 @@ jobs:
 
       - name: Generate binary manifest
         env:
-          TAG_NAME: ${{ inputs.tag }}
+          RELEASE_NAME: ${{ inputs.tag || 'latest' }}
           REPOSITORY: ${{ github.repository }}
         run: |
           CHECKSUM="$(cat .build/artifacts/CLibPict.xcframework.zip.checksum)"
-          URL="https://github.com/$REPOSITORY/releases/download/$TAG_NAME/CLibPict.xcframework.zip"
+          URL="https://github.com/$REPOSITORY/releases/download/$RELEASE_NAME/CLibPict.xcframework.zip"
           sed \
             -e "s#__CLIBPICT_DOWNLOAD_URL__#$URL#g" \
             -e "s#__CLIBPICT_CHECKSUM__#$CHECKSUM#g" \
             Package.swift.template > Package.swift
 
-      - name: Create release tag
+      - name: Create release ref
         env:
-          TAG_NAME: ${{ inputs.tag }}
+          RELEASE_NAME: ${{ inputs.tag || 'latest' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Package.swift
-          git commit -m "Release $TAG_NAME prebuilt manifest"
-          git tag "$TAG_NAME"
-          git push origin "HEAD:$GITHUB_REF_NAME"
-          git push origin "$TAG_NAME"
+          git commit -m "Release $RELEASE_NAME prebuilt manifest"
+          if [ "$RELEASE_NAME" = "latest" ]; then
+            git tag -f latest
+            git push origin HEAD:refs/heads/latest --force
+            git push origin refs/tags/latest --force
+          else
+            git tag "$RELEASE_NAME"
+            git push origin refs/tags/"$RELEASE_NAME"
+          fi
 
       - name: Upload release assets
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.tag }}
+          tag_name: ${{ inputs.tag || 'latest' }}
+          make_latest: ${{ (inputs.tag || 'latest') == 'latest' }}
+          overwrite_files: true
           files: |
             .build/artifacts/CLibPict.xcframework.zip
             .build/artifacts/CLibPict.xcframework.zip.checksum
